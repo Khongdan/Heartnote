@@ -1,0 +1,14 @@
+node_modules
+.next
+.npm-cache
+.env
+.env.*
+!.env.example
+prisma/dev.db
+prisma/dev.db-journal
+prisma/dev.db-shm
+prisma/dev.db-wal
+storage/uploads/*
+storage/templates/*
+*.log
+tsconfig.tsbuildinfo

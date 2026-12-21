@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AdminConfig {
+  id           String   @id @default("admin")
+  username     String   @unique
+  passwordHash String   // One-way bcrypt hash (irreversible)
+  updatedAt    DateTime @updatedAt
+}
+
+model CustomTemplate {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String     @default("")
+  htmlContent String     // Full HTML entrypoint content (with {{placeholders}})
+  assetDir    String     @default("") // Relative folder under storage/templates if uploaded as .zip
+  hasZipAssets Boolean   @default(false)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  campaigns   Campaign[]
+}
+
+model Campaign {
+  id               String          @id @default(cuid())
+  slug             String          @unique // e.g. "noel", "tet-2026", "sinh-nhat"
+  title            String
+  subtitle         String          @default("")
+  occasion         String          @default("noel") // "noel" | "tet" | "birthday" | "custom"
+  customTemplateId String?
+  customTemplate   CustomTemplate? @relation(fields: [customTemplateId], references: [id], onDelete: SetNull)
+  primaryColor     String          @default("#b91c1c")
+  secondaryColor   String          @default("#f59e0b")
+  bgColor          String          @default("#0f172a")
+  bgImageUrl       String          @default("")
+  musicUrl         String          @default("")
+  effectsJson      String          @default("{\"snow\":true,\"fireworks\":false,\"confetti\":false,\"petals\":false,\"balloons\":false}")
+  expiresAt        DateTime?       // Optional campaign-level expiration
+  shareToken       String?         @unique // Secret token for client portal (/share/:token)
+  isActive         Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  cards            Card[]
+}
+
+model Card {
+  id            String    @id @default(cuid())
+  campaignId    String
+  campaign      Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  slug          String    // e.g. "nva-4f9" (unique within campaign)
+  recipientName String
+  initials      String
+  salutation    String    @default("Thân gửi")
+  senderName    String    @default("")
+  wish          String
+  note          String    @default("")
+  photoUrl      String    @default("")
+  musicUrl      String    @default("") // optional per-card override
+  pinHash       String?   // null = public, non-null = bcrypt hash of PIN/password
+  expiresAt     DateTime? // Optional per-card expiration override
+  isActive      Boolean   @default(true)
+  viewCount     Int       @default(0)
+  firstViewedAt DateTime?
+  lastViewedAt  DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([campaignId, slug])
+  @@index([campaignId])
+}
